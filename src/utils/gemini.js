@@ -1,4 +1,3 @@
-// src/utils/gemini.js
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { calculateSLA } from './tatEngine';
 
@@ -29,11 +28,11 @@ export const extractPrescriptionMock = (presetName) => {
     },
     "Aarav Mehta": {
       patientName: "Aarav Mehta",
-      od: { sph: +1.00, cyl: 0.00, axis: 0, add: 2.00 },
-      os: { sph: +2.00, cyl: 0.00, axis: 0, add: 2.00 },
+      od: { sph: -2.25, cyl: -0.75, axis: 180, add: 1.25 },
+      os: { sph: -2.00, cyl: -0.50, axis: 170, add: 1.25 },
       lensType: "Progressive",
-      lensMaterial: "CR-39",
-      frameModel: "Super Black Horn-Rimmed"
+      lensMaterial: "High Index 1.67",
+      frameModel: "Gotham Matte Noir"
     },
     "Amit Patel": {
       patientName: "Amit Patel",
@@ -67,29 +66,63 @@ export const extractPrescriptionMock = (presetName) => {
 /**
  * Extracts prescription values from a uploaded image (via prompt or simulation)
  */
-export const runOCRScanner = async (imageFile, presetName = "Lucky Raj") => {
-  if (genAI) {
+export const runOCRScanner = async (imageFile, presetName = "Lucky Raj", options = {}) => {
+  const { allowPresetFallback = true } = options;
+  const imagePart = imageFile ? await fileToGenerativePart(imageFile) : null;
+
+  if (imagePart && !genAI && !allowPresetFallback) {
+    throw new Error("Gemini API key is not available in this browser session. Restart the dev server after adding VITE_GEMINI_API_KEY.");
+  }
+
+  if (genAI && imagePart) {
     try {
       const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-      // In a real app, convert image file to generative part (base64)
-      const prompt = `Extract patient optical prescription. Return JSON only with fields: 
-      patientName (string), od (object with sph, cyl, axis, add), os (object with sph, cyl, axis, add), 
-      lensType (string: Single Vision or Progressive), lensMaterial (string: CR-39, Polycarbonate, High Index 1.67), 
-      frameModel (string).`;
+      const prompt = `You are reading an eyewear prescription image for a demo OMS.
+      Extract the prescription and return valid JSON only, with no markdown.
+      Use this exact schema:
+      {
+        "patientName": "string",
+        "od": { "sph": number, "cyl": number, "axis": number, "add": number },
+        "os": { "sph": number, "cyl": number, "axis": number, "add": number },
+        "lensType": "Single Vision or Progressive",
+        "lensMaterial": "CR-39, Polycarbonate, or High Index 1.67",
+        "frameModel": "string"
+      }
+      Preserve negative signs and plus additions exactly from the image.`;
       
-      const result = await model.generateContent([prompt]);
+      const result = await model.generateContent([prompt, imagePart]);
       const text = result.response.text();
       // Clean JSON formatting
       const cleanJson = text.replace(/```json/g, "").replace(/```/g, "").trim();
       return JSON.parse(cleanJson);
     } catch (e) {
       console.warn("Gemini OCR failed, falling back to mock extraction:", e);
+      if (!allowPresetFallback) {
+        throw e;
+      }
     }
   }
 
   // Delay simulation to feel like processing
   await new Promise(resolve => setTimeout(resolve, 1500));
   return extractPrescriptionMock(presetName);
+};
+
+const fileToGenerativePart = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64Data = String(reader.result).split(',')[1];
+      resolve({
+        inlineData: {
+          data: base64Data,
+          mimeType: file.type || 'image/png'
+        }
+      });
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 };
 
 /**

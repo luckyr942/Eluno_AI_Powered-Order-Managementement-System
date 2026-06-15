@@ -3,11 +3,14 @@ import { useMemo, useState } from 'react';
 import { runOCRScanner } from '../utils/gemini';
 import { checkInventoryMatch, deductInventoryStock } from '../utils/inventoryEngine';
 import { Scan, Upload, Check, AlertTriangle } from 'lucide-react';
+import demoPrescriptionImage from '../assets/demo-prescription.png';
 
 export default function PrescriptionScanner({ orders, setOrders, inventory, setInventory, setActiveTab }) {
   const [selectedPreset, setSelectedPreset] = useState('Lucky Raj');
   const [isScanning, setIsScanning] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [scanMessage, setScanMessage] = useState('');
   
   // OCR Form State
   const [patientName, setPatientName] = useState('');
@@ -33,19 +36,37 @@ export default function PrescriptionScanner({ orders, setOrders, inventory, setI
 
   const handlePresetChange = (e) => {
     setSelectedPreset(e.target.value);
-    setFileName('');
+    setFileName(e.target.value === 'Aarav Mehta' ? 'demo-prescription.png' : '');
+    setSelectedFile(null);
+    setScanMessage('');
   };
 
   const handleFileUpload = (e) => {
     if (e.target.files && e.target.files[0]) {
-      setFileName(e.target.files[0].name);
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      setFileName(file.name);
+      setScanMessage('');
     }
+  };
+
+  const getPrescriptionImageFile = async () => {
+    if (selectedFile) return selectedFile;
+    if (selectedPreset !== 'Aarav Mehta') return null;
+
+    const response = await fetch(demoPrescriptionImage);
+    const blob = await response.blob();
+    return new File([blob], 'demo-prescription.png', { type: blob.type || 'image/png' });
   };
 
   const handleScan = async () => {
     setIsScanning(true);
+    setScanMessage('');
     try {
-      const extracted = await runOCRScanner(null, selectedPreset);
+      const prescriptionFile = await getPrescriptionImageFile();
+      const extracted = await runOCRScanner(prescriptionFile, selectedPreset, {
+        allowPresetFallback: !selectedFile
+      });
       
       setPatientName(extracted.patientName);
       setOdSph(extracted.od.sph);
@@ -61,8 +82,11 @@ export default function PrescriptionScanner({ orders, setOrders, inventory, setI
       setLensType(extracted.lensType);
       setLensMaterial(extracted.lensMaterial);
       setFrameModel(extracted.frameModel);
+      setScanMessage(prescriptionFile ? 'Gemini OCR extracted the prescription image.' : 'Loaded sample preset data.');
     } catch (e) {
       console.error("OCR Extraction failed", e);
+      setScanMessage(e.message || 'OCR failed. Please check the image and Gemini API key.');
+      alert("Gemini OCR could not read this uploaded image. Please check the API key, restart the dev server, or use the Aarav Mehta demo preset.");
     } finally {
       setIsScanning(false);
     }
@@ -143,6 +167,26 @@ export default function PrescriptionScanner({ orders, setOrders, inventory, setI
               </select>
             </div>
 
+            {selectedPreset === 'Aarav Mehta' && (
+              <div style={{ marginTop: '1rem' }}>
+                <label className="form-label">Demo Prescription Image</label>
+                <a href={demoPrescriptionImage} target="_blank" rel="noreferrer">
+                  <img
+                    src={demoPrescriptionImage}
+                    alt="Demo prescription for Aarav Mehta"
+                    style={{
+                      width: '100%',
+                      maxHeight: '260px',
+                      objectFit: 'contain',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '8px',
+                      background: '#fff'
+                    }}
+                  />
+                </a>
+              </div>
+            )}
+
             <div style={{ margin: '1rem 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 'bold' }}>
               — OR —
             </div>
@@ -194,6 +238,11 @@ export default function PrescriptionScanner({ orders, setOrders, inventory, setI
                 </>
               )}
             </button>
+            {scanMessage && (
+              <div style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                {scanMessage}
+              </div>
+            )}
           </div>
 
           {/* Inventory Matching Alert Box */}

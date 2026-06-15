@@ -1,4 +1,3 @@
-// src/components/KanbanBoard.jsx
 import { calculateSLA, PRODUCTION_STAGES } from '../utils/tatEngine';
 import { ChevronRight } from 'lucide-react';
 

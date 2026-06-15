@@ -1,4 +1,3 @@
-// src/components/Navbar.jsx
 import { 
   LayoutDashboard, 
   ShoppingBag, 

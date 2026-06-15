@@ -1,4 +1,3 @@
-// src/components/Simulator.jsx
 import { UserPlus, HelpCircle } from 'lucide-react';
 import { checkInventoryMatch } from '../utils/inventoryEngine';
 

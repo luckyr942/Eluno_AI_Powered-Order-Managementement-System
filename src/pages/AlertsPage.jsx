@@ -1,4 +1,3 @@
-// src/pages/AlertsPage.jsx
 import { useState } from 'react';
 import { calculateSLA, PRODUCTION_STAGES } from '../utils/tatEngine';
 import { AlertTriangle, Clock, PlayCircle, Phone, ArrowUpRight, MessageSquare, Mail, Send, X, CheckCircle2 } from 'lucide-react';

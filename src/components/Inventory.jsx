@@ -1,4 +1,3 @@
-// src/components/Inventory.jsx
 import { useState } from 'react';
 import { AlertCircle, CheckCircle, Grid, List } from 'lucide-react';
 import { saveInventory } from '../utils/storage';

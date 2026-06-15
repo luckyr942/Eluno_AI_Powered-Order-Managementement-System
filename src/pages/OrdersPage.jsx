@@ -1,4 +1,3 @@
-// src/pages/OrdersPage.jsx
 import { useState } from 'react';
 import OrdersTable from '../components/OrdersTable';
 import KanbanBoard from '../components/KanbanBoard';

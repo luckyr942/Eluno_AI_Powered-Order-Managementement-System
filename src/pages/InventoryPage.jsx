@@ -1,4 +1,3 @@
-// src/pages/InventoryPage.jsx
 import Inventory from '../components/Inventory';
 
 export default function InventoryPage({ inventory, setInventory }) {
